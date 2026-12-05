@@ -4,13 +4,14 @@
   "private": true,
   "description": "بوصلة حياتي - تطبيق إدارة الحياة الشخصية",
   "scripts": {
-    "build:web": "mkdir -p www/fonts && cp app/src/main/assets/index.html www/index.html && cp app/src/main/assets/tailwind.css www/tailwind.css && cp app/src/main/assets/fonts/* www/fonts/"
+    "build:web": "mkdir -p www && cp app/src/main/assets/index.html www/index.html && npx tailwindcss -i ./src.css -o ./www/tailwind.css --content ./app/src/main/assets/index.html"
   },
   "dependencies": {
     "@capacitor/android": "6.1.2",
     "@capacitor/core": "6.1.2"
   },
   "devDependencies": {
-    "@capacitor/cli": "6.1.2"
+    "@capacitor/cli": "6.1.2",
+    "tailwindcss": "3.4.17"
   }
 }
