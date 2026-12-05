@@ -1,0 +1,16 @@
+{
+  "name": "bousola-hayati",
+  "version": "1.0.0",
+  "private": true,
+  "description": "بوصلة حياتي - تطبيق إدارة الحياة الشخصية",
+  "scripts": {
+    "build:web": "mkdir -p www/fonts && cp app/src/main/assets/index.html www/index.html && cp app/src/main/assets/tailwind.css www/tailwind.css && cp app/src/main/assets/fonts/* www/fonts/"
+  },
+  "dependencies": {
+    "@capacitor/android": "6.1.2",
+    "@capacitor/core": "6.1.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "6.1.2"
+  }
+}
