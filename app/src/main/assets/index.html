@@ -1,0 +1,1266 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>بوصلة حياتي — نظام إدارة الحياة المتكامل</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Cairo', sans-serif;
+      background-color: #F8FAFC;
+      color: #0F172A;
+      -webkit-tap-highlight-color: transparent;
+    }
+    /* شريط تمرير أنيق */
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: #F1F5F9; }
+    ::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 9999px; }
+    .pulse-ring {
+      animation: pulse-ring 1.5s cubic-bezier(0.24, 0, 0.38, 1) infinite;
+    }
+    @keyframes pulse-ring {
+      0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.6); }
+      70% { transform: scale(1); box-shadow: 0 0 0 12px rgba(37, 99, 235, 0); }
+      100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(37, 99, 235, 0); }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-50 text-slate-900 select-none sm:select-auto">
+
+  <!-- شريط الإشعارات العائم (Toast & Voice Banner) -->
+  <div id="toast-banner" class="fixed top-4 left-4 right-4 z-50 max-w-lg mx-auto hidden transition-all duration-300">
+    <div class="bg-slate-900 text-white px-4 py-3 rounded-2xl shadow-xl flex items-center justify-between gap-3 border border-slate-700">
+      <div class="flex items-center gap-2.5">
+        <span id="toast-icon" class="text-xl">🔔</span>
+        <p id="toast-message" class="text-xs sm:text-sm font-semibold leading-snug"></p>
+      </div>
+      <button onclick="VoiceEngine.stop(); hideToast();" class="text-xs bg-slate-800 hover:bg-slate-700 px-2.5 py-1 rounded-lg text-slate-300">إغلاق</button>
+    </div>
+  </div>
+
+  <!-- شاشة الإعداد الأولي (Onboarding Modal) -->
+  <div id="onboarding-screen" class="fixed inset-0 z-40 bg-white overflow-y-auto hidden">
+    <div class="max-w-md mx-auto p-6 pt-10 pb-16">
+      <div class="w-16 h-16 bg-blue-50 text-blue-600 rounded-2xl flex items-center justify-center text-3xl mb-4 shadow-sm border border-blue-100">🧭</div>
+      <h1 class="text-2xl font-extrabold text-slate-900 mb-2">أهلاً بك في بوصلة حياتي</h1>
+      <p class="text-sm text-slate-500 mb-6 leading-relaxed">نظامك الذكي لإدارة الوقت والأهداف والتوازن بين العبادة والأسرة والعمل والمال والصحة دون إنترنت.</p>
+
+      <div class="space-y-4">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1.5">الاسم الكريم</label>
+          <input id="onb-name" type="text" placeholder="مثال: عبدالله" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-blue-500" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1.5">اختر صوت الإشعارات والتقارير</label>
+          <div class="grid grid-cols-2 gap-2.5">
+            <button type="button" id="onb-dialect-sa" onclick="selectOnbDialect('saudi_fusha')" class="p-3 rounded-xl border-2 border-blue-600 bg-blue-50 text-blue-700 font-bold text-xs flex flex-col items-center gap-1">
+              <span>🇸🇦 سعودي فصيح</span>
+              <span class="text-[10px] font-normal text-blue-600">نبرة واضحة ورصينة</span>
+            </button>
+            <button type="button" id="onb-dialect-ye" onclick="selectOnbDialect('yemeni_fusha')" class="p-3 rounded-xl border border-slate-200 bg-white text-slate-700 font-bold text-xs flex flex-col items-center gap-1">
+              <span>🇾🇪 يمني فصيح</span>
+              <span class="text-[10px] font-normal text-slate-500">نبرة عربية أصيلة ودافئة</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">وقت الاستيقاظ</label>
+            <input id="onb-wake" type="time" value="05:00" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">وقت النوم</label>
+            <input id="onb-sleep" type="time" value="22:30" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm" />
+          </div>
+        </div>
+
+        <div class="bg-emerald-50/70 border border-emerald-200 rounded-xl p-3.5 text-xs text-emerald-800 flex items-center gap-2.5">
+          <span class="text-lg">🔒</span>
+          <span>يعمل التطبيق بنظام <strong>Offline-First</strong>: جميع بياناتك محفوظة محلياً على جهازك دون الحاجة لإنترنت أو إنشاء حساب إجباري.</span>
+        </div>
+
+        <button onclick="finishOnboarding()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3.5 rounded-xl shadow-md shadow-blue-200 transition mt-2">
+          ابدأ رحلة التوازن الآن
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- الإطار الرئيسي للتطبيق (Mobile-First Container) -->
+  <div id="main-app" class="flex-1 flex flex-col max-w-xl w-full mx-auto bg-white shadow-sm min-h-screen border-x border-slate-100">
+
+    <!-- الترويسة العلوية -->
+    <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-100 px-4 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center text-xl shadow-sm">🧭</div>
+        <div>
+          <h1 class="text-base font-extrabold text-slate-900 leading-tight">بوصلة حياتي</h1>
+          <div class="flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+            <span class="text-[11px] text-slate-500 font-medium">محلي آمن • <span id="header-dialect-badge">صوت سعودي فصيح</span></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button onclick="VoiceEngine.readDailyReport()" title="قراءة التقرير اليومي صوتياً" class="bg-blue-50 hover:bg-blue-100 text-blue-700 px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 border border-blue-200 transition">
+          <span>🔊</span>
+          <span class="hidden sm:inline">اقرأ التقرير</span>
+        </button>
+        <button onclick="navigate('assistant')" title="المساعد الصوتي الذكي" class="bg-emerald-50 hover:bg-emerald-100 text-emerald-700 p-2 rounded-xl text-sm border border-emerald-200 transition">
+          🎙️
+        </button>
+      </div>
+    </header>
+
+    <!-- منطقة المحتوى المتغيرة حسب الشاشة -->
+    <main id="app-content" class="flex-1 p-4 pb-24 overflow-y-auto space-y-4">
+      <!-- يتم حقن الشاشات هنا ديناميكياً -->
+    </main>
+
+    <!-- شريط التنقل السفلي (Bottom Navigation Bar) -->
+    <nav class="fixed bottom-0 left-0 right-0 max-w-xl mx-auto bg-white/95 backdrop-blur border-t border-slate-200 px-2 py-2 flex items-center justify-around z-30">
+      <button onclick="navigate('dashboard')" data-nav="dashboard" class="nav-btn flex flex-col items-center gap-1 px-3 py-1.5 rounded-xl text-blue-600 font-bold text-[11px]">
+        <span class="text-lg">🧭</span>
+        <span>البوصلة</span>
+      </button>
+      <button onclick="navigate('tasks')" data-nav="tasks" class="nav-btn flex flex-col items-center gap-1 px-3 py-1.5 rounded-xl text-slate-500 font-semibold text-[11px]">
+        <span class="text-lg">✅</span>
+        <span>المهام</span>
+      </button>
+      <button onclick="navigate('quick-add')" data-nav="quick-add" class="nav-btn flex flex-col items-center justify-center -mt-6 w-14 h-14 rounded-2xl bg-blue-600 text-white shadow-lg shadow-blue-200 border-4 border-white">
+        <span class="text-2xl leading-none">+</span>
+      </button>
+      <button onclick="navigate('calendar')" data-nav="calendar" class="nav-btn flex flex-col items-center gap-1 px-3 py-1.5 rounded-xl text-slate-500 font-semibold text-[11px]">
+        <span class="text-lg">📅</span>
+        <span>التقويم</span>
+      </button>
+      <button onclick="navigate('modules')" data-nav="modules" class="nav-btn flex flex-col items-center gap-1 px-3 py-1.5 rounded-xl text-slate-500 font-semibold text-[11px]">
+        <span class="text-lg">🗂️</span>
+        <span>المجالات</span>
+      </button>
+    </nav>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. قاعدة البيانات المحلية (Offline-First Local Storage Engine)
+    // =========================================================================
+    const STORAGE_KEY = 'bousolat_hayati_db_v1';
+
+    const DEFAULT_STATE = {
+      onboarded: false,
+      profile: {
+        id: 'usr-' + Math.random().toString(36).substr(2, 9),
+        name: 'عبدالله',
+        timezone: 'Asia/Riyadh',
+        wakeTime: '05:00',
+        sleepTime: '22:30',
+        voiceEnabled: true,
+        voiceDialect: 'saudi_fusha', // 'saudi_fusha' | 'yemeni_fusha'
+        voiceRate: 0.95,
+        autoReadNotifications: true,
+      },
+      areas: [
+        { id: 'worship', title: 'العبادة والورد', icon: '🕌', color: '#16A34A' },
+        { id: 'family', title: 'الأسرة وصلة الرحم', icon: '👨‍👩‍👧‍👦', color: '#0D9488' },
+        { id: 'work', title: 'العمل والمشاريع', icon: '💼', color: '#2563EB' },
+        { id: 'finance', title: 'المالية الشخصية', icon: '💰', color: '#D97706' },
+        { id: 'health', title: 'الصحة والنوم', icon: '🏃‍♂️', color: '#7C3AED' },
+        { id: 'learning', title: 'التعلم والتطوير', icon: '📚', color: '#0284C7' },
+        { id: 'community', title: 'المجتمع والخير', icon: '🤝', color: '#E11D48' },
+      ],
+      tasks: [
+        { id: 't1', title: 'قراءة ورد القرآن الصباحي (صفحتان)', area: 'worship', priority: 'high', status: 'completed', dueDate: 'اليوم' },
+        { id: 't2', title: 'إنجاز خطة المشروع الأسبوعية', area: 'work', priority: 'urgent', status: 'in_progress', dueDate: 'اليوم' },
+        { id: 't3', title: 'الاتصال بالوالدة والاطمئنان عليها', area: 'family', priority: 'high', status: 'new', dueDate: 'اليوم' },
+        { id: 't4', title: 'مراجعة ميزانية الشهر والادخار', area: 'finance', priority: 'medium', status: 'new', dueDate: 'غداً' },
+      ],
+      habits: [
+        { id: 'h1', title: 'أذكار الصباح والمساء', streak: 14, bestStreak: 21, doneToday: true },
+        { id: 'h2', title: 'المشي 30 دقيقة', streak: 5, bestStreak: 12, doneToday: false },
+        { id: 'h3', title: 'شرب 8 أكواب ماء', streak: 9, bestStreak: 15, doneToday: true },
+      ],
+      goals: [
+        { id: 'g1', title: 'ختم القرآن الكريم تلاوة وتدبراً', horizon: '90 يوماً', area: 'worship', progress: 65 },
+        { id: 'g2', title: 'بناء صندوق طوارئ مالي لـ 6 أشهر', horizon: 'سنوي', area: 'finance', progress: 45 },
+        { id: 'g3', title: 'إتقان مهارات القيادة وإدارة الفرق', horizon: '30 يوماً', area: 'learning', progress: 80 },
+      ],
+      worship: {
+        prayers: { fajr: true, dhuhr: true, asr: true, maghrib: false, isha: false },
+        quranPagesToday: 4,
+        tasbihCount: 33,
+      },
+      contacts: [
+        { id: 'c1', name: 'الوالد حفظه الله', relation: 'الأسرة', lastContact: 'أمس', promise: 'زيارة نهاية الأسبوع', promiseStatus: 'new' },
+        { id: 'c2', name: 'أحمد المنصور', relation: 'صديق', lastContact: 'منذ 12 يوماً', promise: 'إرسال ملخص الكتاب', promiseStatus: 'overdue' },
+      ],
+      finance: {
+        accounts: [
+          { id: 'acc1', name: 'الحساب الشخصي (ريال سعودي)', currency: 'SAR', balance: 6450 },
+          { id: 'acc2', name: 'محفظة الطوارئ (دولار)', currency: 'USD', balance: 1200 },
+          { id: 'acc3', name: 'حساب مصاريف الأسرة (ريال يمني)', currency: 'YER', balance: 280000 },
+        ],
+        transactions: [
+          { id: 'tx1', type: 'income', amount: 8000, currency: 'SAR', desc: 'الراتب الشهري', date: '2026-12-01' },
+          { id: 'tx2', type: 'expense', amount: 1550, currency: 'SAR', desc: 'مستلزمات المنزل', date: '2026-12-03' },
+        ]
+      },
+      health: {
+        sleepHours: 7.5,
+        steps: 6200,
+        waterCups: 6,
+      },
+      events: [
+        { id: 'ev1', title: 'اجتماع مراجعة الأهداف الأسبوعية', hour: '10:00', duration: 'ساعة', area: 'work' },
+        { id: 'ev2', title: 'جلسة عائلية مسائية', hour: '20:30', duration: 'ساعة ونصف', area: 'family' },
+      ],
+      focusMinutesToday: 50,
+      chatHistory: [
+        { sender: 'bot', text: 'حياك الله في مساعد بوصلة حياتي! أنا جاهز لمساعدتك صوتياً ونصياً باللهجة السعودية أو اليمنية الفصيحة. جرب أن تقول أو تكتب: "اقرأ تقرير اليوم" أو "أضف مهمة مراجعة العقد" أو "سجل مصروف 45 ريال غداء".' }
+      ]
+    };
+
+    let AppState = loadState();
+    let currentRoute = 'dashboard';
+    let onbSelectedDialect = 'saudi_fusha';
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (e) {
+        console.error('Failed to read local storage', e);
+      }
+      return JSON.parse(JSON.stringify(DEFAULT_STATE));
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(AppState));
+      } catch (e) {
+        showToast('تعذر الحفظ المحلي بسبب امتلاء الذاكرة', '⚠️');
+      }
+    }
+
+    // =========================================================================
+    // 2. محرك الإشعارات الصوتية والأوامر الصوتية (Saudi & Yemeni Fusha TTS/STT)
+    // =========================================================================
+    const VoiceEngine = {
+      speak(text, overrideDialect = null) {
+        if (!AppState.profile.voiceEnabled) return;
+        if (!('speechSynthesis' in window)) {
+          showToast('المتصفح لا يدعم النطق الصوتي المباشر، تم عرض التنبيه نصياً.', '🔇');
+          return;
+        }
+
+        window.speechSynthesis.cancel();
+        const dialect = overrideDialect || AppState.profile.voiceDialect;
+        const cleanText = text.replace(/\//g, ' من ').replace(/%/g, ' بالمئة ');
+
+        const utterance = new SpeechSynthesisUtterance(cleanText);
+        const voices = window.speechSynthesis.getVoices();
+
+        // اختيار أفضل صوت عربي متاح مع ضبط النبرة السعودية أو اليمنية الفصيحة
+        const arabicVoices = voices.filter(v => v.lang.includes('ar'));
+        if (dialect === 'saudi_fusha') {
+          const sa = arabicVoices.find(v => v.lang.includes('SA')) || arabicVoices[0];
+          if (sa) utterance.voice = sa;
+          utterance.lang = 'ar-SA';
+          utterance.pitch = 1.0;
+          utterance.rate = AppState.profile.voiceRate || 0.96;
+        } else {
+          const ye = arabicVoices.find(v => v.lang.includes('YE') || v.lang.includes('SA')) || arabicVoices[0];
+          if (ye) utterance.voice = ye;
+          utterance.lang = 'ar-YE';
+          utterance.pitch = 0.94; // نبرة أكثر دفئاً ووقاراً
+          utterance.rate = (AppState.profile.voiceRate || 0.96) * 0.95;
+        }
+
+        window.speechSynthesis.speak(utterance);
+      },
+
+      stop() {
+        if ('speechSynthesis' in window) {
+          window.speechSynthesis.cancel();
+        }
+      },
+
+      readDailyReport() {
+        const name = AppState.profile.name;
+        const dialect = AppState.profile.voiceDialect;
+        const completed = AppState.tasks.filter(t => t.status === 'completed').length;
+        const total = AppState.tasks.length;
+        const prayersDone = Object.values(AppState.worship.prayers).filter(Boolean).length;
+        const overduePromises = AppState.contacts.filter(c => c.promiseStatus === 'overdue').length;
+
+        const greeting = dialect === 'yemeni_fusha'
+          ? `حياك الله يا ${name}، أسعد الله أوقاتك بكل خير. إليك تقريرك اليومي من بوصلة حياتي.`
+          : `أهلاً بك يا ${name}، هذا موجز إنجازك اليوم في بوصلة حياتي.`;
+
+        const reportText = `${greeting}
+          في إدارة المهام: أنجزت ${completed} مهام من أصل ${total} مهام مجدولة.
+          وفي جانب العبادة: أديت ${prayersDone} صلوات من الصلوات الخمس، وقرأت ${AppState.worship.quranPagesToday} صفحات من القرآن الكريم.
+          وفي الإنتاجية: سجلت ${AppState.focusMinutesToday} دقيقة من التركيز العميق.
+          ${overduePromises > 0 ? `تنبيه لطيف: لديك ${overduePromises} وعد شخصي متأخر يحتاج إلى متابعة.` : 'سجل وعودك الشخصية ممتاز ولا توجد التزامات متأخرة.'}
+          بارك الله في وقتك وجهدك.`;
+
+        showToast('جاري قراءة التقرير اليومي بالصوت الفصيح...', '🔊');
+        this.speak(reportText);
+      },
+
+      // تنفيذ الأوامر الصوتية وتحويلها إلى إجراءات حقيقية في قاعدة البيانات
+      processVoiceCommand(transcript) {
+        const cmd = transcript.trim();
+        if (!cmd) return { ok: false, reply: 'لم أسمع أمراً واضحاً.' };
+
+        // 1. إضافة مهمة
+        if (cmd.startsWith('أضف مهمة') || cmd.startsWith('ذكرني')) {
+          const title = cmd.replace(/^(أضف مهمة|ذكرني بـ|ذكرني)/, '').trim();
+          if (title.length > 1) {
+            AppState.tasks.unshift({
+              id: 't-' + Date.now(),
+              title,
+              area: 'work',
+              priority: 'high',
+              status: 'new',
+              dueDate: 'اليوم'
+            });
+            saveState();
+            const reply = `أبشر، تمت إضافة المهمة: "${title}" إلى قائمة مهامك.`;
+            this.speak(reply);
+            return { ok: true, reply };
+          }
+        }
+
+        // 2. تسجيل مصروف مالي
+        const expMatch = cmd.match(/(?:سجل مصروف|صرفت)\s+(\d+(?:\.\d+)?)\s*(ريال|دولار)?\s*(.*)/);
+        if (expMatch) {
+          const amount = parseFloat(expMatch[1]);
+          const currency = expMatch[2] === 'دولار' ? 'USD' : 'SAR';
+          const desc = expMatch[3] || 'مصروف صوتي';
+          const acc = AppState.finance.accounts.find(a => a.currency === currency) || AppState.finance.accounts[0];
+          if (acc) {
+            acc.balance -= amount;
+            AppState.finance.transactions.unshift({
+              id: 'tx-' + Date.now(),
+              type: 'expense',
+              amount,
+              currency: acc.currency,
+              desc,
+              date: new Date().toISOString().split('T')[0]
+            });
+            saveState();
+            const reply = `تم خصم ${amount} ${acc.currency === 'USD' ? 'دولار' : 'ريال'} وتسجيلها في بند "${desc}".`;
+            this.speak(reply);
+            return { ok: true, reply };
+          }
+        }
+
+        // 3. قراءة التقرير
+        if (cmd.includes('تقرير') || cmd.includes('ملخص') || cmd.includes('إنجاز')) {
+          this.readDailyReport();
+          return { ok: true, reply: 'تم تشغيل القراءة الصوتية للتقرير اليومي.' };
+        }
+
+        // 4. تحليل المهام المتأخرة أو الأولويات
+        if (cmd.includes('أولوية') || cmd.includes('أهم') || cmd.includes('مهام')) {
+          const pending = AppState.tasks.filter(t => t.status !== 'completed');
+          const reply = pending.length > 0
+            ? `لديك ${pending.length} مهام متبقية، أهمها: "${pending[0].title}". أنصحك بالبدء بها الآن.`
+            : 'ما شاء الله، جميع مهامك لليوم مكتملة!';
+          this.speak(reply);
+          return { ok: true, reply };
+        }
+
+        const fallback = 'يمكنني مساعدتك في: إضافة مهمة، تسجيل مصروف مالي، قراءة تقرير اليوم، أو ترتيب أولوياتك. جرب قول: "أضف مهمة قراءة كتاب".';
+        this.speak(fallback);
+        return { ok: false, reply: fallback };
+      }
+    };
+
+    // تحميل أصوات المتصفح مبكراً
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+    }
+
+    function showToast(msg, icon = '🔔') {
+      const banner = document.getElementById('toast-banner');
+      document.getElementById('toast-message').textContent = msg;
+      document.getElementById('toast-icon').textContent = icon;
+      banner.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => hideToast(), 6000);
+    }
+
+    function hideToast() {
+      document.getElementById('toast-banner').classList.add('hidden');
+    }
+
+    // =========================================================================
+    // 3. إدارة الإعداد الأولي (Onboarding)
+    // =========================================================================
+    function selectOnbDialect(dialect) {
+      onbSelectedDialect = dialect;
+      const saBtn = document.getElementById('onb-dialect-sa');
+      const yeBtn = document.getElementById('onb-dialect-ye');
+      if (dialect === 'saudi_fusha') {
+        saBtn.className = 'p-3 rounded-xl border-2 border-blue-600 bg-blue-50 text-blue-700 font-bold text-xs flex flex-col items-center gap-1';
+        yeBtn.className = 'p-3 rounded-xl border border-slate-200 bg-white text-slate-700 font-bold text-xs flex flex-col items-center gap-1';
+        VoiceEngine.speak('أهلاً بك، تم اختيار الصوت السعودي الفصيح.', 'saudi_fusha');
+      } else {
+        yeBtn.className = 'p-3 rounded-xl border-2 border-blue-600 bg-blue-50 text-blue-700 font-bold text-xs flex flex-col items-center gap-1';
+        saBtn.className = 'p-3 rounded-xl border border-slate-200 bg-white text-slate-700 font-bold text-xs flex flex-col items-center gap-1';
+        VoiceEngine.speak('حياك الله، تم اختيار الصوت اليمني الفصيح.', 'yemeni_fusha');
+      }
+    }
+
+    function finishOnboarding() {
+      const nameVal = document.getElementById('onb-name').value.trim();
+      AppState.profile.name = nameVal || 'عبدالله';
+      AppState.profile.voiceDialect = onbSelectedDialect;
+      AppState.profile.wakeTime = document.getElementById('onb-wake').value || '05:00';
+      AppState.profile.sleepTime = document.getElementById('onb-sleep').value || '22:30';
+      AppState.onboarded = true;
+      saveState();
+
+      document.getElementById('onboarding-screen').classList.add('hidden');
+      updateHeaderBadge();
+      navigate('dashboard');
+
+      const welcome = onbSelectedDialect === 'yemeni_fusha'
+        ? `حياك الله يا ${AppState.profile.name} في بوصلة حياتي، يومك مبارك ومليء بالإنجاز.`
+        : `أهلاً بك يا ${AppState.profile.name} في بوصلة حياتي، نتمنى لك يوماً متوازناً ومثمراً.`;
+      VoiceEngine.speak(welcome);
+    }
+
+    function updateHeaderBadge() {
+      const badge = document.getElementById('header-dialect-badge');
+      if (badge) {
+        badge.textContent = AppState.profile.voiceDialect === 'yemeni_fusha' ? 'صوت يمني فصيح' : 'صوت سعودي فصيح';
+      }
+    }
+
+    // =========================================================================
+    // 4. نظام التنقل وعرض الشاشات (Router & Views)
+    // =========================================================================
+    function navigate(route) {
+      currentRoute = route;
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const target = btn.getAttribute('data-nav');
+        if (target === 'quick-add') return;
+        if (target === route) {
+          btn.classList.remove('text-slate-500');
+          btn.classList.add('text-blue-600', 'font-bold');
+        } else {
+          btn.classList.add('text-slate-500');
+          btn.classList.remove('text-blue-600', 'font-bold');
+        }
+      });
+
+      const container = document.getElementById('app-content');
+      switch (route) {
+        case 'dashboard': container.innerHTML = renderDashboard(); break;
+        case 'tasks': container.innerHTML = renderTasks(); break;
+        case 'quick-add': container.innerHTML = renderQuickAdd(); break;
+        case 'calendar': container.innerHTML = renderCalendar(); break;
+        case 'modules': container.innerHTML = renderModulesHub(); break;
+        case 'worship': container.innerHTML = renderWorship(); break;
+        case 'finance': container.innerHTML = renderFinance(); break;
+        case 'family': container.innerHTML = renderFamily(); break;
+        case 'habits': container.innerHTML = renderHabits(); break;
+        case 'goals': container.innerHTML = renderGoals(); break;
+        case 'focus': container.innerHTML = renderFocus(); break;
+        case 'health': container.innerHTML = renderHealth(); break;
+        case 'assistant': container.innerHTML = renderAssistant(); break;
+        case 'settings': container.innerHTML = renderSettings(); break;
+        default: container.innerHTML = renderDashboard();
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // الشاشة 1: لوحة القيادة الرئيسية (Dashboard)
+    // -------------------------------------------------------------------------
+    function renderDashboard() {
+      const completedTasks = AppState.tasks.filter(t => t.status === 'completed').length;
+      const totalTasks = AppState.tasks.length;
+      const prayersDone = Object.values(AppState.worship.prayers).filter(Boolean).length;
+      const habitsDone = AppState.habits.filter(h => h.doneToday).length;
+
+      // حساب مؤشرات مستقلة لكل مجال (بدون خلط الصلاة بالمال)
+      const indicators = [
+        { label: 'العبادة والورد', pct: Math.round((prayersDone / 5) * 100), color: 'bg-emerald-600', route: 'worship' },
+        { label: 'المهام والعمل', pct: totalTasks ? Math.round((completedTasks / totalTasks) * 100) : 0, color: 'bg-blue-600', route: 'tasks' },
+        { label: 'العادات اليومية', pct: AppState.habits.length ? Math.round((habitsDone / AppState.habits.length) * 100) : 0, color: 'bg-teal-600', route: 'habits' },
+        { label: 'الصحة والنوم', pct: Math.min(100, Math.round((AppState.health.waterCups / 8) * 100)), color: 'bg-purple-600', route: 'health' },
+      ];
+
+      const dayStatus = completedTasks === 0 ? 'يوم لم يبدأ' : completedTasks === totalTasks ? 'يوم مكتمل ✨' : 'يوم قيد التنفيذ';
+
+      return `
+        <!-- بطاقة الترحيب وحالة اليوم -->
+        <div class="bg-gradient-to-l from-blue-600 to-blue-700 text-white rounded-2xl p-5 shadow-md">
+          <div class="flex items-start justify-between">
+            <div>
+              <span class="inline-block bg-white/20 text-white text-[11px] font-bold px-2.5 py-0.5 rounded-full mb-2">${dayStatus}</span>
+              <h2 class="text-xl font-extrabold">السلام عليكم، ${AppState.profile.name}</h2>
+              <p class="text-xs text-blue-100 mt-1">السبت 25 جمادى الآخرة 1448 هـ • 5 ديسمبر 2026 م</p>
+            </div>
+            <button onclick="VoiceEngine.readDailyReport()" class="bg-white text-blue-700 hover:bg-blue-50 px-3 py-2 rounded-xl text-xs font-extrabold shadow-sm flex items-center gap-1">
+              <span>🔊</span>
+              <span>اسمع يومك</span>
+            </button>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2 mt-4 pt-4 border-t border-white/15 text-center">
+            <div onclick="navigate('tasks')" class="cursor-pointer">
+              <div class="text-lg font-extrabold">${completedTasks}/${totalTasks}</div>
+              <div class="text-[11px] text-blue-100">مهام منجزة</div>
+            </div>
+            <div onclick="navigate('worship')" class="cursor-pointer border-x border-white/15">
+              <div class="text-lg font-extrabold">${prayersDone}/5</div>
+              <div class="text-[11px] text-blue-100">الصلوات</div>
+            </div>
+            <div onclick="navigate('focus')" class="cursor-pointer">
+              <div class="text-lg font-extrabold">${AppState.focusMinutesToday} د</div>
+              <div class="text-[11px] text-blue-100">تركيز عميق</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- مؤشر توازن الحياة (مستقل لكل مجال) -->
+        <div class="bg-white rounded-2xl p-4 border border-slate-100 shadow-sm">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-sm font-extrabold text-slate-800">مؤشرات التوازن (كل مجال مستقل)</h3>
+            <span class="text-[11px] text-slate-400">اضغط للتفاصيل</span>
+          </div>
+          <div class="space-y-3">
+            ${indicators.map(ind => `
+              <div onclick="navigate('${ind.route}')" class="cursor-pointer">
+                <div class="flex justify-between text-xs font-bold mb-1">
+                  <span class="text-slate-700">${ind.label}</span>
+                  <span class="text-slate-500">${ind.pct}%</span>
+                </div>
+                <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                  <div class="${ind.color} h-full rounded-full transition-all duration-500" style="width: ${ind.pct}%"></div>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+
+        <!-- أهم مهام اليوم -->
+        <div class="bg-white rounded-2xl p-4 border border-slate-100 shadow-sm">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-sm font-extrabold text-slate-800">أولويات اليوم</h3>
+            <button onclick="navigate('tasks')" class="text-xs text-blue-600 font-bold">عرض الكل ←</button>
+          </div>
+          <div class="space-y-2">
+            ${AppState.tasks.slice(0, 3).map(t => `
+              <div onclick="toggleTask('${t.id}')" class="flex items-center justify-between p-3 rounded-xl bg-slate-50 hover:bg-slate-100 cursor-pointer border border-slate-100">
+                <div class="flex items-center gap-2.5">
+                  <span class="text-base">${t.status === 'completed' ? '✅' : '⬜'}</span>
+                  <span class="text-xs font-bold ${t.status === 'completed' ? 'line-through text-slate-400' : 'text-slate-800'}">${t.title}</span>
+                </div>
+                <span class="text-[10px] px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-600">${getAreaName(t.area)}</span>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+
+        <!-- اختصارات سريعة للوحدات -->
+        <div class="grid grid-cols-2 gap-3">
+          <button onclick="navigate('assistant')" class="bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 p-3.5 rounded-2xl text-right flex items-center gap-3 transition">
+            <span class="text-2xl">🎙️</span>
+            <div>
+              <div class="text-xs font-extrabold text-emerald-900">المساعد الصوتي</div>
+              <div class="text-[10px] text-emerald-700">نفّذ مهامك بصوتك</div>
+            </div>
+          </button>
+          <button onclick="navigate('focus')" class="bg-amber-50 hover:bg-amber-100 border border-amber-200 p-3.5 rounded-2xl text-right flex items-center gap-3 transition">
+            <span class="text-2xl">⏱️</span>
+            <div>
+              <div class="text-xs font-extrabold text-amber-900">مؤقت التركيز</div>
+              <div class="text-[10px] text-amber-700">جلسات 25 / 50 دقيقة</div>
+            </div>
+          </button>
+        </div>
+      `;
+    }
+
+    function getAreaName(id) {
+      const found = AppState.areas.find(a => a.id === id);
+      return found ? found.title : 'عام';
+    }
+
+    function toggleTask(id) {
+      const task = AppState.tasks.find(t => t.id === id);
+      if (!task) return;
+      task.status = task.status === 'completed' ? 'new' : 'completed';
+      saveState();
+      if (task.status === 'completed') {
+        VoiceEngine.speak(`أحسنت، تم إنجاز مهمة ${task.title}`);
+        showToast(`تم إنجاز: ${task.title}`, '✅');
+      }
+      navigate(currentRoute);
+    }
+
+    // -------------------------------------------------------------------------
+    // الشاشة 2: إدارة المهام (Tasks)
+    // -------------------------------------------------------------------------
+    let taskFilter = 'all';
+    function renderTasks() {
+      const filtered = taskFilter === 'all' ? AppState.tasks : AppState.tasks.filter(t => t.area === taskFilter);
+      return `
+        <div class="flex items-center justify-between">
+          <h2 class="text-lg font-extrabold text-slate-900">إدارة المهام</h2>
+          <button onclick="navigate('quick-add')" class="bg-blue-600 text-white text-xs font-bold px-3 py-2 rounded-xl">+ مهمة جديدة</button>
+        </div>
+
+        <!-- فلترة حسب المجال -->
+        <div class="flex gap-1.5 overflow-x-auto pb-1">
+          <button onclick="taskFilter='all'; navigate('tasks')" class="px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap ${taskFilter === 'all' ? 'bg-blue-600 text-white' : 'bg-white border border-slate-200 text-slate-600'}">الكل (${AppState.tasks.length})</button>
+          ${AppState.areas.map(a => `
+            <button onclick="taskFilter='${a.id}'; navigate('tasks')" class="px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap ${taskFilter === a.id ? 'bg-blue-600 text-white' : 'bg-white border border-slate-200 text-slate-600'}">${a.icon} ${a.title}</button>
+          `).join('')}
+        </div>
+
+        <div class="space-y-2.5">
+          ${filtered.length === 0 ? `<div class="text-center py-10 text-slate-400 text-sm">لا توجد مهام في هذا القسم حالياً</div>` : ''}
+          ${filtered.map(t => `
+            <div class="bg-white p-3.5 rounded-2xl border border-slate-100 shadow-sm flex items-center justify-between gap-3">
+              <div onclick="toggleTask('${t.id}')" class="flex items-center gap-3 flex-1 cursor-pointer">
+                <span class="text-xl">${t.status === 'completed' ? '✅' : '⬜'}</span>
+                <div>
+                  <div class="text-sm font-bold ${t.status === 'completed' ? 'line-through text-slate-400' : 'text-slate-800'}">${t.title}</div>
+                  <div class="text-[11px] text-slate-500 mt-0.5">${getAreaName(t.area)} • ${t.dueDate}</div>
+                </div>
+              </div>
+              <button onclick="deleteTask('${t.id}')" class="text-xs text-rose-500 hover:bg-rose-50 px-2.5 py-1.5 rounded-lg font-bold">حذف</button>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function deleteTask(id) {
+      AppState.tasks = AppState.tasks.filter(t => t.id !== id);
+      saveState();
+      showToast('تم حذف المهمة', '🗑️');
+      navigate('tasks');
+    }
+
+    // -------------------------------------------------------------------------
+    // الشاشة 3: الإضافة السريعة النصية والصوتية (Quick Add)
+    // -------------------------------------------------------------------------
+    let quickMode = 'task';
+    function renderQuickAdd() {
+      return `
+        <h2 class="text-lg font-extrabold text-slate-900">الإضافة السريعة</h2>
+        <div class="grid grid-cols-2 gap-2 bg-slate-100 p-1 rounded-xl">
+          <button onclick="quickMode='task'; navigate('quick-add')" class="py-2 rounded-lg text-xs font-extrabold ${quickMode === 'task' ? 'bg-white text-blue-600 shadow-sm' : 'text-slate-600'}">✅ مهمة جديدة</button>
+          <button onclick="quickMode='expense'; navigate('quick-add')" class="py-2 rounded-lg text-xs font-extrabold ${quickMode === 'expense' ? 'bg-white text-blue-600 shadow-sm' : 'text-slate-600'}">💰 حركة مالية</button>
+        </div>
+
+        ${quickMode === 'task' ? `
+          <div class="bg-white p-4 rounded-2xl border border-slate-100 space-y-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">عنوان المهمة</label>
+              <input id="qa-task-title" type="text" placeholder="اكتب المهمة هنا..." class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-3 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">المجال المرتبط</label>
+              <select id="qa-task-area" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-3 text-sm">
+                ${AppState.areas.map(a => `<option value="${a.id}">${a.icon} ${a.title}</option>`).join('')}
+              </select>
+            </div>
+            <button onclick="submitQuickTask()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3.5 rounded-xl shadow-sm">حفظ المهمة وتأكيدها صوتياً</button>
+          </div>
+        ` : `
+          <div class="bg-white p-4 rounded-2xl border border-slate-100 space-y-3">
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">النوع</label>
+                <select id="qa-tx-type" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm">
+                  <option value="expense">مصروف (-)</option>
+                  <option value="income">دخل (+)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">العملة</label>
+                <select id="qa-tx-curr" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm">
+                  <option value="SAR">ريال سعودي (SAR)</option>
+                  <option value="YER">ريال يمني (YER)</option>
+                  <option value="USD">دولار أمريكي (USD)</option>
+                </select>
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">المبلغ</label>
+              <input id="qa-tx-amount" type="number" placeholder="0.00" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-3 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">الوصف / البند</label>
+              <input id="qa-tx-desc" type="text" placeholder="مثال: مقاضي المنزل" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-3 text-sm" />
+            </div>
+            <button onclick="submitQuickTx()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3.5 rounded-xl shadow-sm">تسجيل العملية المالية</button>
+          </div>
+        `}
+      `;
+    }
+
+    function submitQuickTask() {
+      const title = document.getElementById('qa-task-title').value.trim();
+      const area = document.getElementById('qa-task-area').value;
+      if (!title) return showToast('يرجى إدخال عنوان المهمة', '⚠️');
+
+      AppState.tasks.unshift({ id: 't-' + Date.now(), title, area, priority: 'high', status: 'new', dueDate: 'اليوم' });
+      saveState();
+      VoiceEngine.speak(`تمت إضافة المهمة: ${title}`);
+      showToast(`تمت إضافة: ${title}`, '✅');
+      navigate('tasks');
+    }
+
+    function submitQuickTx() {
+      const type = document.getElementById('qa-tx-type').value;
+      const currency = document.getElementById('qa-tx-curr').value;
+      const amount = parseFloat(document.getElementById('qa-tx-amount').value);
+      const desc = document.getElementById('qa-tx-desc').value.trim() || 'حركة مالية';
+
+      if (!amount || amount <= 0) return showToast('يرجى إدخال مبلغ صحيح', '⚠️');
+
+      const acc = AppState.finance.accounts.find(a => a.currency === currency);
+      if (acc) {
+        acc.balance += (type === 'income' ? amount : -amount);
+        AppState.finance.transactions.unshift({
+          id: 'tx-' + Date.now(),
+          type,
+          amount,
+          currency,
+          desc,
+          date: new Date().toISOString().split('T')[0]
+        });
+        saveState();
+        VoiceEngine.speak(`تم تسجيل ${type === 'income' ? 'دخل' : 'مصروف'} بقيمة ${amount} ${currency}`);
+        showToast('تم تحديث الرصيد المالي بدقة', '💰');
+        navigate('finance');
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // الشاشة 4: التقويم وكشف التعارضات (Calendar)
+    // -------------------------------------------------------------------------
+    function renderCalendar() {
+      return `
+        <h2 class="text-lg font-extrabold text-slate-900">التقويم وكشف التعارضات</h2>
+        <div class="bg-white p-4 rounded-2xl border border-slate-100 space-y-3">
+          <div class="text-xs font-bold text-slate-700">إضافة موعد جديد (مع فحص التعارض التلقائي)</div>
+          <div class="flex gap-2">
+            <input id="ev-title" type="text" placeholder="عنوان الموعد..." class="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs" />
+            <input id="ev-hour" type="time" value="10:00" class="bg-slate-50 border border-slate-200 rounded-xl px-2 py-2 text-xs" />
+            <button onclick="addCalendarEvent()" class="bg-blue-600 text-white px-4 py-2 rounded-xl text-xs font-bold">إضافة</button>
+          </div>
+        </div>
+
+        <div class="space-y-2.5">
+          ${AppState.events.map(ev => `
+            <div class="bg-white p-3.5 rounded-2xl border border-slate-100 flex items-center justify-between">
+              <div>
+                <div class="text-sm font-bold text-slate-800">${ev.title}</div>
+                <div class="text-xs text-slate-500 mt-0.5">${getAreaName(ev.area)} • المدة: ${ev.duration}</div>
+              </div>
+              <span class="bg-blue-50 text-blue-700 font-extrabold text-xs px-3 py-1.5 rounded-xl border border-blue-100">${ev.hour}</span>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function addCalendarEvent() {
+      const title = document.getElementById('ev-title').value.trim();
+      const hour = document.getElementById('ev-hour').value;
+      if (!title) return;
+
+      const conflict = AppState.events.find(e => e.hour === hour);
+      if (conflict) {
+        const msg = `تنبيه تعارض: الساعة ${hour} محجوزة مسبقاً لـ "${conflict.title}". يرجى اختيار وقت آخر.`;
+        VoiceEngine.speak(msg);
+        showToast(msg, '⚠️');
+        return;
+      }
+
+      AppState.events.push({ id: 'ev-' + Date.now(), title, hour, duration: 'ساعة', area: 'work' });
+      saveState();
+      VoiceEngine.speak(`تمت جدولة موعد ${title} الساعة ${hour}`);
+      navigate('calendar');
+    }
+
+    // -------------------------------------------------------------------------
+    // الشاشة 5: بوابة مجالات الحياة والأنظمة (Modules Hub)
+    // -------------------------------------------------------------------------
+    function renderModulesHub() {
+      const items = [
+        { route: 'worship', icon: '🕌', title: 'العبادة والأذكار', desc: 'مواقيت الصلاة، ورد القرآن، عداد الأذكار' },
+        { route: 'family', icon: '👨‍👩‍👧‍👦', title: 'الأهل والوعود', desc: 'صلة الرحم، سجل التواصل، الوفاء بالوعود' },
+        { route: 'finance', icon: '💰', title: 'المالية الشخصية', desc: 'حسابات متعددة العملات (SAR / YER / USD)' },
+        { route: 'habits', icon: '🔁', title: 'نظام العادات', desc: 'سلاسل الالتزام اليومية والأسبوعية' },
+        { route: 'goals', icon: '🎯', title: 'الأهداف الاستراتيجية', desc: 'أهداف 30 و 90 يوماً وسنوية' },
+        { route: 'focus', icon: '⏱️', title: 'التركيز وإنقاذ اليوم', desc: 'مؤقت بومودورو وإحصائيات التركيز' },
+        { route: 'health', icon: '🏃‍♂️', title: 'الصحة والنوم', desc: 'تتبع النوم، الخطوات، وشرب الماء' },
+        { route: 'assistant', icon: '🎙️', title: 'المساعد الصوتي الذكي', desc: 'أوامر صوتية وتخطيط ذكي باللهجة الفصيحة' },
+        { route: 'settings', icon: '⚙️', title: 'الإعدادات والنسخ الاحتياطي', desc: 'تغيير اللهجة الصوتية، تصدير واستعادة JSON' },
+      ];
+
+      return `
+        <h2 class="text-lg font-extrabold text-slate-900">مجالات الحياة والأنظمة</h2>
+        <div class="grid grid-cols-1 gap-2.5">
+          ${items.map(m => `
+            <button onclick="navigate('${m.route}')" class="bg-white hover:bg-slate-50 p-4 rounded-2xl border border-slate-100 shadow-sm flex items-center justify-between text-right transition">
+              <div class="flex items-center gap-3.5">
+                <div class="w-11 h-11 rounded-xl bg-slate-50 flex items-center justify-center text-2xl border border-slate-100">${m.icon}</div>
+                <div>
+                  <div class="text-sm font-extrabold text-slate-800">${m.title}</div>
+                  <div class="text-[11px] text-slate-500 mt-0.5">${m.desc}</div>
+                </div>
+              </div>
+              <span class="text-slate-400 font-bold">←</span>
+            </button>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    // -------------------------------------------------------------------------
+    // الوحدات المتخصصة (العبادة، المالية، الأهل، العادات، الأهداف، التركيز، الصحة، المساعد، الإعدادات)
+    // -------------------------------------------------------------------------
+    function renderWorship() {
+      const p = AppState.worship.prayers;
+      const prayerList = [
+        { key: 'fajr', name: 'الفجر', time: '05:05 ص' },
+        { key: 'dhuhr', name: 'الظهر', time: '12:12 م' },
+        { key: 'asr', name: 'العصر', time: '03:22 م' },
+        { key: 'maghrib', name: 'المغرب', time: '05:40 م' },
+        { key: 'isha', name: 'العشاء', time: '07:10 م' },
+      ];
+
+      return `
+        <div class="flex items-center justify-between">
+          <h2 class="text-lg font-extrabold text-slate-900">🕌 العبادة والأذكار</h2>
+          <button onclick="VoiceEngine.speak('مواقيت الصلاة لليوم: الفجر الخامسة وخمس دقائق، الظهر الثانية عشرة واثنتا عشرة دقيقة، العصر الثالثة واثنتان وعشرون دقيقة، المغرب الخامسة وأربعون دقيقة، والعشاء السابعة وعشر دقائق.')" class="text-xs bg-blue-50 text-blue-700 font-bold px-3 py-1.5 rounded-xl border border-blue-200">🔊 اسمع المواقيت</button>
+        </div>
+
+        <div class="bg-white p-4 rounded-2xl border border-slate-100 space-y-2">
+          <div class="text-xs font-bold text-slate-500 mb-2">متابعة الصلوات الخمس اليوم (سجل شخصي هادئ)</div>
+          ${prayerList.map(item => `
+            <div onclick="togglePrayer('${item.key}')" class="flex items-center justify-between p-3 rounded-xl cursor-pointer ${p[item.key] ? 'bg-emerald-50 border border-emerald-200' : 'bg-slate-50 border border-slate-100'}">
+              <div class="flex items-center gap-2.5">
+                <span>${p[item.key] ? '✅' : '⬜'}</span>
+                <span class="text-sm font-bold ${p[item.key] ? 'text-emerald-900' : 'text-slate-700'}">صلاة ${item.name}</span>
+              </div>
+              <span class="text-xs font-bold text-slate-500">${item.time}</span>
+            </div>
+          `).join('')}
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div class="bg-white p-4 rounded-2xl border border-slate-100 text-center">
+            <div class="text-xs font-bold text-slate-500">الورد القرآني اليوم</div>
+            <div class="text-2xl font-extrabold text-blue-600 my-2">${AppState.worship.quranPagesToday} صفحات</div>
+            <button onclick="AppState.worship.quranPagesToday++; saveState(); navigate('worship')" class="w-full bg-blue-50 text-blue-700 font-bold text-xs py-2 rounded-xl">+ صفحة جديدة</button>
+          </div>
+          <div class="bg-white p-4 rounded-2xl border border-slate-100 text-center">
+            <div class="text-xs font-bold text-slate-500">عداد الأذكار</div>
+            <div class="text-2xl font-extrabold text-emerald-600 my-2">${AppState.worship.tasbihCount}</div>
+            <button onclick="AppState.worship.tasbihCount++; saveState(); navigate('worship')" class="w-full bg-emerald-600 text-white font-bold text-xs py-2 rounded-xl">سبحان الله (+1)</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function togglePrayer(key) {
+      AppState.worship.prayers[key] = !AppState.worship.prayers[key];
+      saveState();
+      navigate('worship');
+    }
+
+    function renderFinance() {
+      return `
+        <div class="flex items-center justify-between">
+          <h2 class="text-lg font-extrabold text-slate-900">💰 المالية الشخصية</h2>
+          <button onclick="quickMode='expense'; navigate('quick-add')" class="bg-emerald-600 text-white text-xs font-bold px-3 py-2 rounded-xl">+ حركة مالية</button>
+        </div>
+
+        <div class="bg-amber-50 border border-amber-200 p-3 rounded-xl text-[11px] text-amber-900 font-semibold">
+          🛡️ كل عملة تُحسب في محفظة مستقلة تماماً دون خلط بين الريال السعودي والريال اليمني والدولار.
+        </div>
+
+        <div class="space-y-2.5">
+          ${AppState.finance.accounts.map(acc => `
+            <div class="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm flex items-center justify-between">
+              <div>
+                <div class="text-xs font-bold text-slate-500">${acc.name}</div>
+                <div class="text-lg font-extrabold text-slate-900 mt-1">${acc.balance.toLocaleString()} <span class="text-xs text-blue-600">${acc.currency}</span></div>
+              </div>
+              <span class="text-2xl">💳</span>
+            </div>
+          `).join('')}
+        </div>
+
+        <div class="bg-white p-4 rounded-2xl border border-slate-100">
+          <h3 class="text-xs font-extrabold text-slate-700 mb-3">سجل المعاملات الأخيرة</h3>
+          <div class="space-y-2">
+            ${AppState.finance.transactions.map(tx => `
+              <div class="flex items-center justify-between py-2 border-b border-slate-50 last:border-0 text-xs">
+                <div>
+                  <div class="font-bold text-slate-800">${tx.desc}</div>
+                  <div class="text-[10px] text-slate-400">${tx.date}</div>
+                </div>
+                <span class="font-extrabold ${tx.type === 'income' ? 'text-emerald-600' : 'text-rose-600'}">
+                  ${tx.type === 'income' ? '+' : '-'} ${tx.amount.toLocaleString()} ${tx.currency}
+                </span>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderFamily() {
+      return `
+        <h2 class="text-lg font-extrabold text-slate-900">👨‍👩‍👧‍👦 الأهل وصلة الرحم والوعود</h2>
+        <div class="space-y-3">
+          ${AppState.contacts.map(c => `
+            <div class="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm space-y-2">
+              <div class="flex items-center justify-between">
+                <div>
+                  <div class="text-sm font-extrabold text-slate-900">${c.name}</div>
+                  <div class="text-xs text-slate-500">${c.relation} • آخر تواصل: ${c.lastContact}</div>
+                </div>
+                <button onclick="recordContact('${c.id}')" class="bg-teal-50 text-teal-700 border border-teal-200 text-xs font-bold px-3 py-1.5 rounded-xl">سجّل تواصل اليوم</button>
+              </div>
+              <div class="p-2.5 rounded-xl text-xs flex items-center justify-between ${c.promiseStatus === 'overdue' ? 'bg-rose-50 text-rose-800 border border-rose-200' : 'bg-slate-50 text-slate-700'}">
+                <span>🤝 الوعد: <strong>${c.promise}</strong></span>
+                <span class="text-[10px] font-bold">${c.promiseStatus === 'overdue' ? 'متأخر ⚠️' : 'قائم'}</span>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function recordContact(id) {
+      const c = AppState.contacts.find(x => x.id === id);
+      if (c) {
+        c.lastContact = 'اليوم';
+        c.promiseStatus = 'completed';
+        saveState();
+        VoiceEngine.speak(`بارك الله فيك، تم تسجيل تواصلك مع ${c.name}`);
+        showToast(`تم تسجيل صلة الرحم مع ${c.name}`, '💚');
+        navigate('family');
+      }
+    }
+
+    function renderHabits() {
+      return `
+        <h2 class="text-lg font-extrabold text-slate-900">🔁 نظام العادات وسلاسل الالتزام</h2>
+        <div class="space-y-2.5">
+          ${AppState.habits.map(h => `
+            <div onclick="toggleHabit('${h.id}')" class="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm flex items-center justify-between cursor-pointer">
+              <div class="flex items-center gap-3">
+                <span class="text-2xl">${h.doneToday ? '✅' : '⬜'}</span>
+                <div>
+                  <div class="text-sm font-bold text-slate-800">${h.title}</div>
+                  <div class="text-[11px] text-slate-500 mt-0.5">🔥 السلسلة الحالية: <strong>${h.streak} يوم</strong> • الأفضل: ${h.bestStreak} يوم</div>
+                </div>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function toggleHabit(id) {
+      const h = AppState.habits.find(x => x.id === id);
+      if (h) {
+        h.doneToday = !h.doneToday;
+        h.streak += h.doneToday ? 1 : -1;
+        saveState();
+        navigate('habits');
+      }
+    }
+
+    function renderGoals() {
+      return `
+        <h2 class="text-lg font-extrabold text-slate-900">🎯 الأهداف الاستراتيجية</h2>        <div class="space-y-3">
+          ${AppState.goals.map(g => `
+            <div class="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm space-y-2.5">
+              <div class="flex justify-between items-start">
+                <div>
+                  <span class="text-[10px] bg-blue-50 text-blue-700 font-bold px-2 py-0.5 rounded-full">${g.horizon}</span>
+                  <h3 class="text-sm font-extrabold text-slate-900 mt-1">${g.title}</h3>
+                </div>
+                <span class="text-sm font-extrabold text-blue-600">${g.progress}%</span>
+              </div>
+              <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                <div class="bg-blue-600 h-full rounded-full" style="width: ${g.progress}%"></div>
+              </div>
+              <div class="flex justify-end">
+                <button onclick="boostGoal('${g.id}')" class="text-xs text-emerald-700 bg-emerald-50 px-3 py-1 rounded-lg font-bold">+ تحديث التقدم (+5%)</button>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function boostGoal(id) {
+      const g = AppState.goals.find(x => x.id === id);
+      if (g && g.progress < 100) {
+        g.progress = Math.min(100, g.progress + 5);
+        saveState();
+        navigate('goals');
+      }
+    }
+
+    // مؤقت التركيز التفاعلي
+    let focusInterval = null;
+    let focusSeconds = 25 * 60;
+    let focusRunning = false;
+
+    function renderFocus() {
+      const mins = String(Math.floor(focusSeconds / 60)).padStart(2, '0');
+      const secs = String(focusSeconds % 60).padStart(2, '0');
+      return `
+        <h2 class="text-lg font-extrabold text-slate-900">⏱️ مؤقت التركيز العميق</h2>
+        <div class="bg-white p-6 rounded-3xl border border-slate-100 shadow-sm text-center space-y-5">
+          <div class="text-5xl font-extrabold text-slate-900 tracking-wider font-mono">${mins}:${secs}</div>
+          <div class="flex justify-center gap-2">
+            <button onclick="setFocusPreset(25)" class="px-4 py-2 rounded-xl bg-slate-100 text-xs font-bold text-slate-700">25 دقيقة</button>
+            <button onclick="setFocusPreset(50)" class="px-4 py-2 rounded-xl bg-slate-100 text-xs font-bold text-slate-700">50 دقيقة</button>
+          </div>
+          <button onclick="toggleFocusTimer()" class="w-full py-3.5 rounded-2xl font-extrabold text-white shadow-md ${focusRunning ? 'bg-amber-500' : 'bg-blue-600'}">
+            ${focusRunning ? '⏸ إيقاف مؤقت' : '▶️ ابدأ جلسة التركيز'}
+          </button>
+        </div>
+      `;
+    }
+
+    function setFocusPreset(m) {
+      clearInterval(focusInterval);
+      focusRunning = false;
+      focusSeconds = m * 60;
+      navigate('focus');
+    }
+
+    function toggleFocusTimer() {
+      if (focusRunning) {
+        clearInterval(focusInterval);
+        focusRunning = false;
+        navigate('focus');
+      } else {
+        focusRunning = true;
+        VoiceEngine.speak('بدأت جلسة التركيز الآن، توكل على الله.');
+        focusInterval = setInterval(() => {
+          if (focusSeconds > 0) {
+            focusSeconds--;
+            if (currentRoute === 'focus') navigate('focus');
+          } else {
+            clearInterval(focusInterval);
+            focusRunning = false;
+            AppState.focusMinutesToday += 25;
+            saveState();
+            VoiceEngine.speak('أحسنت! انتهت جلسة التركيز بنجاح، خذ استراحة قصيرة.');
+            showToast('انتهت جلسة التركيز بنجاح!', '🎉');
+            navigate('focus');
+          }
+        }, 1000);
+        navigate('focus');
+      }
+    }
+
+    function renderHealth() {
+      return `
+        <h2 class="text-lg font-extrabold text-slate-900">🏃‍♂️ الصحة والنوم (سجل شخصي)</h2>
+        <div class="grid grid-cols-1 gap-3">
+          <div class="bg-white p-4 rounded-2xl border border-slate-100 flex items-center justify-between">
+            <div>
+              <div class="text-xs text-slate-500 font-bold">ساعات النوم الليلة الماضية</div>
+              <div class="text-xl font-extrabold text-purple-700 mt-1">${AppState.health.sleepHours} ساعة</div>
+            </div>
+            <span class="text-3xl">😴</span>
+          </div>
+          <div class="bg-white p-4 rounded-2xl border border-slate-100 flex items-center justify-between">
+            <div>
+              <div class="text-xs text-slate-500 font-bold">شرب الماء اليوم</div>
+              <div class="text-xl font-extrabold text-blue-600 mt-1">${AppState.health.waterCups} / 8 أكواب</div>
+            </div>
+            <button onclick="AppState.health.waterCups++; saveState(); navigate('health')" class="bg-blue-600 text-white text-xs font-bold px-3.5 py-2 rounded-xl">+ كوب ماء</button>
+          </div>
+        </div>
+      `;
+    }
+
+    // -------------------------------------------------------------------------
+    // المساعد الصوتي الذكي (Voice & Text Assistant)
+    // -------------------------------------------------------------------------
+    let isListening = false;
+    function renderAssistant() {
+      return `
+        <div class="flex items-center justify-between">
+          <h2 class="text-lg font-extrabold text-slate-900">🎙️ مساعد بوصلة حياتي</h2>
+          <div class="flex gap-1 bg-slate-100 p-1 rounded-xl">
+            <button onclick="changeDialect('saudi_fusha')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold ${AppState.profile.voiceDialect === 'saudi_fusha' ? 'bg-blue-600 text-white' : 'text-slate-600'}">سعودي فصيح</button>
+            <button onclick="changeDialect('yemeni_fusha')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold ${AppState.profile.voiceDialect === 'yemeni_fusha' ? 'bg-blue-600 text-white' : 'text-slate-600'}">يمني فصيح</button>
+          </div>
+        </div>
+
+        <!-- سجل المحادثة -->
+        <div class="bg-white rounded-2xl border border-slate-100 p-4 space-y-3 max-h-80 overflow-y-auto">
+          ${AppState.chatHistory.map(m => `
+            <div class="flex ${m.sender === 'user' ? 'justify-start' : 'justify-end'}">
+              <div class="max-w-[85%] px-3.5 py-2.5 rounded-2xl text-xs leading-relaxed ${m.sender === 'user' ? 'bg-blue-600 text-white font-bold' : 'bg-slate-100 text-slate-800'}">
+                ${m.text}
+              </div>
+            </div>
+          `).join('')}
+        </div>
+
+        <!-- أوامر صوتية جاهزة بضغطة واحدة -->
+        <div class="flex gap-1.5 overflow-x-auto pb-1">
+          <button onclick="sendAssistantText('اقرأ تقرير اليوم')" class="px-3 py-1.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200 text-xs font-bold whitespace-nowrap">🔊 اقرأ تقرير اليوم</button>
+          <button onclick="sendAssistantText('ما أهم أولوياتي الآن؟')" class="px-3 py-1.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold whitespace-nowrap">🎯 ما أهم أولوياتي؟</button>
+          <button onclick="sendAssistantText('أضف مهمة مراجعة الخطة المالية')" class="px-3 py-1.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 text-xs font-bold whitespace-nowrap">➕ أضف مهمة</button>
+          <button onclick="sendAssistantText('سجل مصروف 40 ريال غداء')" class="px-3 py-1.5 rounded-full bg-purple-50 text-purple-700 border border-purple-200 text-xs font-bold whitespace-nowrap">💰 سجل مصروف 40 ريال</button>
+        </div>
+
+        <!-- شريط الإدخال الصوتي والنصي -->
+        <div class="flex items-center gap-2">
+          <button onclick="startSpeechRecognition()" class="w-12 h-12 rounded-2xl flex items-center justify-center text-xl shadow-sm ${isListening ? 'bg-rose-600 text-white pulse-ring' : 'bg-blue-50 text-blue-600 border border-blue-200'}" title="تحدث الآن">
+            🎙️
+          </button>
+          <input id="assistant-input" type="text" placeholder="اكتب أمرك أو اضغط الميكروفون..." class="flex-1 bg-white border border-slate-200 rounded-2xl px-4 py-3 text-xs focus:outline-none focus:border-blue-500" onkeydown="if(event.key==='Enter') sendAssistantText()" />
+          <button onclick="sendAssistantText()" class="bg-blue-600 text-white font-bold px-4 py-3 rounded-2xl text-xs">تنفيذ</button>
+        </div>
+      `;
+    }
+
+    function sendAssistantText(preset = null) {
+      const inputEl = document.getElementById('assistant-input');
+      const text = (preset || (inputEl ? inputEl.value : '')).trim();
+      if (!text) return;
+
+      AppState.chatHistory.push({ sender: 'user', text });
+      const result = VoiceEngine.processVoiceCommand(text);
+      AppState.chatHistory.push({ sender: 'bot', text: result.reply });
+      saveState();
+      navigate('assistant');
+    }
+
+    function startSpeechRecognition() {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) {
+        showToast('التعرف الصوتي المباشر غير مدعوم في هذا المتصفح، يمكنك استخدام الأزرار السريعة أو الكتابة.', '🎙️');
+        return;
+      }
+
+      const recognition = new SpeechRecognition();
+      recognition.lang = AppState.profile.voiceDialect === 'yemeni_fusha' ? 'ar-YE' : 'ar-SA';
+      recognition.interimResults = false;
+
+      isListening = true;
+      navigate('assistant');
+      showToast('تحدث الآن... أستمع إليك', '🎙️');
+
+      recognition.onresult = (event) => {
+        isListening = false;
+        const transcript = event.results[0][0].transcript;
+        sendAssistantText(transcript);
+      };
+
+      recognition.onerror = () => {
+        isListening = false;
+        navigate('assistant');
+      };
+
+      recognition.onend = () => {
+        isListening = false;
+        if (currentRoute === 'assistant') navigate('assistant');
+      };
+
+      recognition.start();
+    }
+
+    // -------------------------------------------------------------------------
+    // الإعدادات والنسخ الاحتياطي (Settings & Backup)
+    // -------------------------------------------------------------------------
+    function renderSettings() {
+      return `
+        <h2 class="text-lg font-extrabold text-slate-900">⚙️ الإعدادات والنسخ الاحتياطي</h2>
+
+        <div class="bg-white p-4 rounded-2xl border border-slate-100 space-y-3">
+          <div class="text-xs font-extrabold text-slate-700">إعدادات النطق والإشعارات الصوتية</div>
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="changeDialect('saudi_fusha')" class="p-3 rounded-xl text-xs font-bold border ${AppState.profile.voiceDialect === 'saudi_fusha' ? 'bg-blue-50 border-blue-600 text-blue-700' : 'border-slate-200 text-slate-600'}">🇸🇦 صوت سعودي فصيح</button>
+            <button onclick="changeDialect('yemeni_fusha')" class="p-3 rounded-xl text-xs font-bold border ${AppState.profile.voiceDialect === 'yemeni_fusha' ? 'bg-blue-50 border-blue-600 text-blue-700' : 'border-slate-200 text-slate-600'}">🇾🇪 صوت يمني فصيح</button>
+          </div>
+        </div>
+
+        <div class="bg-white p-4 rounded-2xl border border-slate-100 space-y-2.5">
+          <div class="text-xs font-extrabold text-slate-700">النسخ الاحتياطي والاستعادة (JSON)</div>
+          <button onclick="exportBackupJSON()" class="w-full bg-blue-600 text-white font-bold py-3 rounded-xl text-xs">📤 تصدير نسخة احتياطية كاملة</button>
+          <button onclick="resetDemoData()" class="w-full bg-slate-100 text-slate-700 font-bold py-3 rounded-xl text-xs">🔄 إعادة ضبط البيانات الافتراضية</button>
+        </div>
+      `;
+    }
+
+    function changeDialect(dialect) {
+      AppState.profile.voiceDialect = dialect;
+      saveState();
+      updateHeaderBadge();
+      const msg = dialect === 'yemeni_fusha'
+        ? 'حياك الله، تم التحويل إلى الصوت اليمني الفصيح.'
+        : 'أهلاً بك، تم التحويل إلى الصوت السعودي الفصيح.';
+      VoiceEngine.speak(msg, dialect);
+      showToast(msg, '🔊');
+      navigate(currentRoute);
+    }
+
+    function exportBackupJSON() {
+      const dataStr = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(AppState, null, 2));
+      const dlAnchor = document.createElement('a');
+      dlAnchor.setAttribute('href', dataStr);
+      dlAnchor.setAttribute('download', `bousolat_hayati_backup_${new Date().toISOString().split('T')[0]}.json`);
+      document.body.appendChild(dlAnchor);
+      dlAnchor.click();
+      dlAnchor.remove();
+      showToast('تم تصدير النسخة الاحتياطية بنجاح', '📦');
+    }
+
+    function resetDemoData() {
+      localStorage.removeItem(STORAGE_KEY);
+      AppState = JSON.parse(JSON.stringify(DEFAULT_STATE));
+      saveState();
+      showToast('تمت إعادة ضبط التطبيق', '🔄');
+      navigate('dashboard');
+    }
+
+    // =========================================================================
+    // بدء تشغيل التطبيق
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      if (!AppState.onboarded) {
+        document.getElementById('onboarding-screen').classList.remove('hidden');
+      } else {
+        updateHeaderBadge();
+        navigate('dashboard');
+      }
+    });
+  </script>
+</body>
+</html>
